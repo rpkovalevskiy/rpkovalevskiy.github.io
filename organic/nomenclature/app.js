@@ -4,6 +4,7 @@ import {draw} from './diagram.js?v=20261202-editor';
 
 const $ = id => document.getElementById(id);
 const topics = $('topic');
+const solutionButtons = document.querySelectorAll('[data-show-solution]');
 for (const [id, label] of Object.entries(TOPICS)) topics.add(new Option(label, id));
 
 let mode = 'build';
@@ -18,7 +19,7 @@ const current = () => attempts[mode];
 const task = () => deck[current().index];
 
 function renderFeedback() {
-  const box = $('feedback');
+  const box = $(`${mode}-feedback`);
   const result = current().feedback;
   box.replaceChildren();
   box.hidden = !result;
@@ -61,8 +62,10 @@ function renderFeedback() {
 function renderSolution() {
   const visible = current().solution;
   $('solution').hidden = !visible;
-  $('show-answer').textContent = visible ? 'Скрыть разбор' : 'Показать разбор';
-  $('show-answer').setAttribute('aria-expanded', visible);
+  for (const button of solutionButtons) {
+    button.textContent = visible ? 'Скрыть разбор' : 'Показать разбор';
+    button.setAttribute('aria-expanded', visible);
+  }
   if (!visible) return;
   const target = task();
   const {state, ids} = reference(target);
@@ -75,9 +78,8 @@ function show() {
   const building = mode === 'build';
   $('build-prompt').hidden = !building;
   $('builder').hidden = !building;
-  $('check-structure').hidden = !building;
+  $('build-controls').hidden = !building;
   $('naming').hidden = building;
-  $('check-name').hidden = building;
   if (building) {
     $('prompt').textContent = task().name;
     hydrocarbonEditor.refreshView();
@@ -108,16 +110,20 @@ $('entered-name').addEventListener('input', event => {
   current().feedback = null;
   renderFeedback();
 });
-$('show-answer').addEventListener('click', () => {
-  current().solution = !current().solution;
-  renderSolution();
-  if (current().solution) $('solution').scrollIntoView({block: 'nearest'});
-});
-$('next').addEventListener('click', () => {
-  attempts[mode] = attempt((current().index + 1) % deck.length);
-  if (mode === 'build') hydrocarbonEditor.reset();
-  show();
-});
+for (const button of solutionButtons) {
+  button.addEventListener('click', () => {
+    current().solution = !current().solution;
+    renderSolution();
+    if (current().solution) $('solution').scrollIntoView({block: 'nearest'});
+  });
+}
+for (const button of document.querySelectorAll('[data-exercise-next]')) {
+  button.addEventListener('click', () => {
+    attempts[mode] = attempt((current().index + 1) % deck.length);
+    if (mode === 'build') hydrocarbonEditor.reset();
+    show();
+  });
+}
 topics.addEventListener('change', () => {
   deck = topics.value === 'all' ? TASKS : TASKS.filter(item => item.topic === topics.value);
   attempts.build = attempt(0);

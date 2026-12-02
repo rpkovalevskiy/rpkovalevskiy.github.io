@@ -13,9 +13,9 @@
   <link rel="stylesheet" href="/contact-links.css?v=20261031">
   <link rel="stylesheet" href="/chalk.css?v=20261107-layout2">
   <link rel="stylesheet" href="/board-theme.css?v=20261107-homeboards2">
-  <link rel="stylesheet" href="/organic/nomenclature/styles.css?v=20261202-editor">
+  <link rel="stylesheet" href="/organic/nomenclature/styles.css?v=20261202-name-panel">
   <script src="/chalk-ui.js?v=20261107-feedback"></script>
-  <script type="module" src="/organic/nomenclature/app.js?v=20261202-editor"></script>
+  <script type="module" src="/organic/nomenclature/app.js?v=20261202-name-panel"></script>
 </head>
 <body class="structure-trainer" data-organic-editor="hydrocarbons">
   <a class="skip-link" href="#main">К содержимому</a>
@@ -103,16 +103,23 @@
           <div class="palette-title"><h2 id="name-label"><label for="entered-name">Название вещества</label></h2></div>
           <form id="name-form">
             <input id="entered-name" name="answer" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="160" placeholder="Введи название по-русски">
+            <button type="submit" id="check-name" class="primary-button">Проверить</button>
           </form>
+          <section id="name-feedback" class="feedback-box" aria-live="polite" hidden></section>
+          <div class="naming-actions">
+            <button type="button" class="secondary-button" data-show-solution aria-expanded="false" aria-controls="solution">Показать разбор</button>
+            <button type="button" class="secondary-button" data-exercise-next>Следующее задание</button>
+          </div>
         </aside>
       </div>
-      <div class="exercise-actions">
-        <button type="submit" form="name-form" id="check-name" class="primary-button" hidden>Проверить</button>
-        <button type="button" id="check-structure" class="primary-button">Проверить</button>
-        <button type="button" id="show-answer" class="secondary-button" aria-expanded="false" aria-controls="solution">Показать разбор</button>
-        <button type="button" id="next" class="secondary-button">Следующее задание</button>
+      <div id="build-controls">
+        <div class="exercise-actions">
+          <button type="button" id="check-structure" class="primary-button">Проверить</button>
+          <button type="button" class="secondary-button" data-show-solution aria-expanded="false" aria-controls="solution">Показать разбор</button>
+          <button type="button" class="secondary-button" data-exercise-next>Следующее задание</button>
+        </div>
+        <section id="build-feedback" class="feedback-box" aria-live="polite" hidden></section>
       </div>
-      <section id="feedback" class="feedback-box" aria-live="polite" hidden></section>
       <section id="solution" class="solution" hidden>
         <h2 id="solution-name"></h2>
         <p id="solution-note"></p>
