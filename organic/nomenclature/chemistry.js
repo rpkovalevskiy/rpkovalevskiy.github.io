@@ -18,27 +18,34 @@ const examples = {
     [1], [2], [3], [4], [6], [7], [8], [3, [], {methyl: [2]}],
     [4, [], {methyl: [2, 2]}], [5, [], {methyl: [2, 3]}], [6, [], {ethyl: [3]}],
     [7, [], {propyl: [4]}], [6, [], {methyl: [2, 3, 4]}], [8, [], {methyl: [2], ethyl: [4]}],
+    [5, [], {methyl: [3]}], [6, [], {methyl: [2, 4]}], [7, [], {methyl: [4], ethyl: [3]}],
   ],
   alkene: [
     [4, [2]], [4, [1], {methyl: [3]}], [2, [1]], [3, [1]], [4, [1]],
     [5, [2]], [8, [3]], [4, [2], {methyl: [2]}], [6, [2], {methyl: [4]}],
     [6, [2], {ethyl: [3]}], [8, [1], {propyl: [4]}],
+    [5, [1]], [6, [1]], [6, [3]], [7, [2]], [7, [3]], [5, [1], {methyl: [2]}],
+    [5, [2], {methyl: [4]}], [6, [2], {methyl: [3, 4]}], [7, [1], {ethyl: [3]}],
   ],
   diene: [
     [4, [1, 3]], [5, [1, 4]], [5, [1, 3]], [5, [2, 3]], [6, [2, 4]],
     [4, [1, 3], {methyl: [2]}], [5, [1, 4], {methyl: [3]}],
     [7, [1, 5], {methyl: [4]}], [7, [1, 5], {methyl: [4, 4]}],
+    [6, [1, 4], {methyl: [3]}],
   ],
   alkyne: [
     [4, [2]], [4, [1]], [2, [1]], [3, [1]], [6, [2]], [8, [4]],
     [4, [1], {methyl: [3]}], [6, [2], {methyl: [4]}],
     [7, [2], {ethyl: [4]}], [8, [2], {propyl: [4]}],
+    [5, [1]], [5, [2]], [6, [1]], [6, [3]], [7, [1]], [7, [3]],
+    [5, [1], {methyl: [4]}], [6, [2], {methyl: [5]}], [6, [1], {methyl: [3, 4]}], [7, [1], {ethyl: [3]}],
   ],
   arene: [
     [6, [], {methyl: [1, 3]}], [6, [], {ethyl: [1]}], [6], [6, [], {methyl: [1]}],
     [6, [], {propyl: [1]}], [6, [], {methyl: [1, 2]}], [6, [], {methyl: [1, 4]}],
     [6, [], {methyl: [1, 3, 5]}], [6, [], {methyl: [1, 2, 4]}],
     [6, [], {methyl: [1], ethyl: [2]}], [6, [], {methyl: [1], propyl: [4]}],
+    [6, [], {ethyl: [1, 3]}],
   ],
 };
 
@@ -61,14 +68,12 @@ function makeTask(topic, [size, positions = [], groups = {}]) {
     printMultiplePositions: positions.length > 0 && size > 3,
     branches: types.flatMap(type => (groups[type] ?? []).map(position => ({type, position}))),
   };
+  task.id = [topic, size, positions.join(','), ...task.branches.map(({type, position}) => `${position}-${type}`)].join(':');
   task.name = renderName(task);
   return task;
 }
 
-// Interleave the topics for mixed practice while preserving their own sequences.
-export const TASKS = Array.from({length: Math.max(...Object.values(examples).map(list => list.length))}, (_, index) =>
-  Object.entries(examples).flatMap(([topic, list]) => list[index] ? [makeTask(topic, list[index])] : []),
-).flat();
+export const TASKS = Object.entries(examples).flatMap(([topic, list]) => list.map(example => makeTask(topic, example)));
 
 export function reference(task) {
   const state = Chem.blank(null);

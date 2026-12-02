@@ -13,9 +13,9 @@
   <link rel="stylesheet" href="/contact-links.css?v=20261031">
   <link rel="stylesheet" href="/chalk.css?v=20261107-layout2">
   <link rel="stylesheet" href="/board-theme.css?v=20261107-homeboards2">
-  <link rel="stylesheet" href="/organic/nomenclature/styles.css?v=20261202-name-panel">
+  <link rel="stylesheet" href="/organic/nomenclature/styles.css?v=20261202-progress">
   <script src="/chalk-ui.js?v=20261107-feedback"></script>
-  <script type="module" src="/organic/nomenclature/app.js?v=20261202-name-panel"></script>
+  <script type="module" src="/organic/nomenclature/app.js?v=20261202-progress"></script>
 </head>
 <body class="structure-trainer" data-organic-editor="hydrocarbons">
   <a class="skip-link" href="#main">К содержимому</a>
@@ -39,7 +39,13 @@
       <label><input type="radio" name="mode" value="name"><span>Назови вещество по формуле</span></label>
     </fieldset>
 
-    <section class="exercise" aria-label="Задание">
+    <p id="exercise-progress" class="exercise-progress" role="status"></p>
+    <section id="topic-complete" class="exercise topic-complete" hidden>
+      <h2>Все задания по этой теме решены</h2>
+      <button type="button" class="secondary-button" id="reset-topic">Начать тему заново</button>
+    </section>
+
+    <section id="exercise" class="exercise" aria-label="Задание" hidden>
       <div class="exercise-top" id="build-prompt">
         <h2 id="prompt" aria-live="polite"></h2>
       </div>

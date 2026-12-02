@@ -1,22 +1,39 @@
 import {hydrocarbonEditor} from '../structures/app.js?v=20261202-editor';
-import {TOPICS, TASKS, reference, checkName, checkStructure} from './chemistry.js?v=20261202-editor';
+import {TOPICS, TASKS, reference, checkName, checkStructure} from './chemistry.js?v=20261202-progress';
 import {draw} from './diagram.js?v=20261202-editor';
+import {chooseUnsolved, createPracticeSession} from './session.js?v=20261202-progress';
 
 const $ = id => document.getElementById(id);
 const topics = $('topic');
 const solutionButtons = document.querySelectorAll('[data-show-solution]');
+const nextButtons = document.querySelectorAll('[data-exercise-next]');
+const modeButtons = document.querySelectorAll('[name="mode"]');
 for (const [id, label] of Object.entries(TOPICS)) topics.add(new Option(label, id));
 
-let mode = 'build';
-let deck = TASKS;
+const session = createPracticeSession();
+const selection = session.selection();
+let mode = selection.mode === 'name' ? 'name' : 'build';
+topics.value = Object.hasOwn(TOPICS, selection.topic) ? selection.topic : 'all';
+for (const radio of modeButtons) radio.checked = radio.value === mode;
 
-function attempt(index) {
-  return {index, answer: '', feedback: null, solution: false};
+const forTopic = topic => topic === 'all' ? TASKS : TASKS.filter(task => task.topic === topic);
+let deck = forTopic(topics.value);
+
+function attempt(exerciseMode, currentId) {
+  const task = chooseUnsolved(deck, session.solved(exerciseMode, deck), currentId);
+  return {task, answer: '', feedback: null, solution: false};
 }
 
-const attempts = {build: attempt(0), name: attempt(1)};
+const attempts = {build: attempt('build'), name: attempt('name')};
 const current = () => attempts[mode];
-const task = () => deck[current().index];
+const task = () => current().task;
+
+function renderProgress() {
+  const solved = session.solved(mode, deck);
+  $('exercise-progress').textContent = `Решено ${solved.size} из ${deck.length}`;
+  const lastUnsolved = task() && !solved.has(task().id) && solved.size === deck.length - 1;
+  for (const button of nextButtons) button.disabled = Boolean(lastUnsolved);
+}
 
 function renderFeedback() {
   const box = $(`${mode}-feedback`);
@@ -60,7 +77,7 @@ function renderFeedback() {
 }
 
 function renderSolution() {
-  const visible = current().solution;
+  const visible = Boolean(task() && current().solution);
   $('solution').hidden = !visible;
   for (const button of solutionButtons) {
     button.textContent = visible ? 'Скрыть разбор' : 'Показать разбор';
@@ -75,21 +92,42 @@ function renderSolution() {
 }
 
 function show() {
+  const target = task();
   const building = mode === 'build';
+  $('exercise').hidden = !target;
+  $('topic-complete').hidden = Boolean(target);
+  $('builder').hidden = !target || !building;
+  renderProgress();
+  if (!target) {
+    renderSolution();
+    return;
+  }
   $('build-prompt').hidden = !building;
-  $('builder').hidden = !building;
   $('build-controls').hidden = !building;
   $('naming').hidden = building;
   if (building) {
-    $('prompt').textContent = task().name;
+    $('prompt').textContent = target.name;
     hydrocarbonEditor.refreshView();
   } else {
     $('entered-name').value = current().answer;
-    draw($('name-svg'), reference(task()).state);
+    draw($('name-svg'), reference(target).state);
     $('name-svg').parentElement.scrollLeft = 0;
   }
   renderFeedback();
   renderSolution();
+}
+
+function showResult(result) {
+  current().feedback = result;
+  if (result.ok) session.markSolved(mode, task());
+  renderFeedback();
+  renderProgress();
+}
+
+function changeAttempt(next) {
+  attempts[mode] = next;
+  if (mode === 'build') hydrocarbonEditor.reset();
+  show();
 }
 
 $('canvas').addEventListener('organic-editor-change', () => {
@@ -97,13 +135,11 @@ $('canvas').addEventListener('organic-editor-change', () => {
   if (mode === 'build') renderFeedback();
 });
 $('check-structure').addEventListener('click', () => {
-  current().feedback = checkStructure(hydrocarbonEditor.getState(), task());
-  renderFeedback();
+  showResult(checkStructure(hydrocarbonEditor.getState(), task()));
 });
 $('name-form').addEventListener('submit', event => {
   event.preventDefault();
-  current().feedback = checkName($('entered-name').value, task());
-  renderFeedback();
+  showResult(checkName($('entered-name').value, task()));
 });
 $('entered-name').addEventListener('input', event => {
   current().answer = event.target.value;
@@ -117,28 +153,48 @@ for (const button of solutionButtons) {
     if (current().solution) $('solution').scrollIntoView({block: 'nearest'});
   });
 }
-for (const button of document.querySelectorAll('[data-exercise-next]')) {
+for (const button of nextButtons) {
   button.addEventListener('click', () => {
-    attempts[mode] = attempt((current().index + 1) % deck.length);
-    if (mode === 'build') hydrocarbonEditor.reset();
-    show();
+    const next = attempt(mode, task()?.id);
+    if (next.task?.id !== task()?.id) changeAttempt(next);
   });
 }
 topics.addEventListener('change', () => {
-  deck = topics.value === 'all' ? TASKS : TASKS.filter(item => item.topic === topics.value);
-  attempts.build = attempt(0);
-  attempts.name = attempt(1 % deck.length);
+  deck = forTopic(topics.value);
+  session.saveSelection(mode, topics.value);
+  attempts.build = attempt('build');
+  attempts.name = attempt('name');
   hydrocarbonEditor.reset();
   show();
 });
-for (const radio of document.querySelectorAll('[name="mode"]')) {
+for (const radio of modeButtons) {
   radio.addEventListener('change', () => {
     mode = radio.value;
+    session.saveSelection(mode, topics.value);
+    if (!task()) attempts[mode] = attempt(mode);
     show();
   });
 }
+$('reset-topic').addEventListener('click', () => {
+  session.resetTopic(mode, deck);
+  changeAttempt(attempt(mode));
+});
+
+function refreshProgress() {
+  if (!task()) {
+    const next = attempt(mode);
+    if (next.task) {
+      changeAttempt(next);
+      return;
+    }
+  }
+  renderProgress();
+}
+
+window.addEventListener('storage', refreshProgress);
+window.addEventListener('pageshow', event => { if (event.persisted) refreshProgress(); });
 window.addEventListener('resize', () => {
-  if (mode === 'name') draw($('name-svg'), reference(task()).state);
+  if (mode === 'name' && task()) draw($('name-svg'), reference(task()).state);
   renderSolution();
 });
 show();

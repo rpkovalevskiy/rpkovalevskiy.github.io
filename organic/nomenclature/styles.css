@@ -27,7 +27,9 @@
 .mode-switch span {padding: 10px 12px; border: 1px solid transparent; border-radius: 7px; text-align: center; font-weight: 700; line-height: 1.4}
 .mode-switch input:checked + span {background: #fff; border-color: #9dc2d1; color: var(--control)}
 .mode-switch input:focus-visible + span {outline: 3px solid #087eaf; outline-offset: 2px}
+.exercise-progress {color: var(--muted); margin: 0 0 12px}
 .exercise {padding: 20px; border: 1px solid var(--line); border-radius: 12px}
+.topic-complete h2 {margin-bottom: 12px; font-size: 1.25rem}
 .exercise-top {padding-bottom: 16px}
 .exercise-top h2 {font-size: clamp(24px, 4vw, 34px); line-height: 1.18; overflow-wrap: anywhere}
 .nomenclature .practice-workspace {
