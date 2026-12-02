@@ -1,0 +1,93 @@
+.nomenclature {
+  --control: #215e77;
+  --control-bg: #edf6fa;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-top: 40px;
+}
+.nomenclature [hidden] {display: none !important}
+.skip-link:not(:focus) {clip-path: inset(50%)}
+:where(.nomenclature) :is(button, select, input) {font: inherit}
+.nomenclature button {cursor: pointer; touch-action: manipulation}
+.nomenclature button:disabled {cursor: default; opacity: .48}
+.nomenclature :focus-visible {outline: 3px solid #087eaf; outline-offset: 3px}
+.visually-hidden {position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap}
+.nomenclature-heading {display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px}
+.nomenclature-heading h1 {font-size: clamp(29px, 5vw, 46px); letter-spacing: -.025em; overflow-wrap: anywhere}
+.topic-select {display: grid; gap: 3px; color: var(--muted); font-weight: 700}
+.topic-select select {
+  appearance: none; min-height: 44px; padding: 7px 38px 7px 13px;
+  border: 1px solid #afc7d2; border-radius: 7px; color: #233942;
+  background: linear-gradient(45deg, transparent 50%, #215e77 50%) calc(100% - 17px) 50% / 5px 5px no-repeat,
+    linear-gradient(135deg, #215e77 50%, transparent 50%) calc(100% - 12px) 50% / 5px 5px no-repeat, #fff;
+}
+.mode-switch {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0 0 16px; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft)}
+.mode-switch label {display: grid; position: relative; cursor: pointer}
+.mode-switch input {position: absolute; opacity: 0; width: 1px; height: 1px}
+.mode-switch span {padding: 10px 12px; border: 1px solid transparent; border-radius: 7px; text-align: center; font-weight: 700; line-height: 1.4}
+.mode-switch input:checked + span {background: #fff; border-color: #9dc2d1; color: var(--control)}
+.mode-switch input:focus-visible + span {outline: 3px solid #087eaf; outline-offset: 2px}
+.exercise {padding: 20px; border: 1px solid var(--line); border-radius: 12px}
+.exercise-top {padding-bottom: 16px}
+.exercise-top h2 {font-size: clamp(24px, 4vw, 34px); line-height: 1.18; overflow-wrap: anywhere}
+.nomenclature .practice-workspace {
+  grid-template: "canvas palette" auto / minmax(0, 1fr) minmax(190px, 250px);
+  align-items: start;
+}
+.practice-workspace .editor-card {grid-area: canvas; min-width: 0; width: 100%}
+.practice-workspace .palette-panel {grid-area: palette; width: 100%}
+#builder .atom-palette {grid-template-columns: repeat(2, minmax(0, 1fr))}
+#builder .palette-tip {font-size: .875rem}
+#builder .button.hydrogen-button {font-size: .875rem; white-space: normal}
+#builder .tool, #builder .group-button {min-height: 40px}
+.exercise-actions {display: flex; flex-wrap: wrap; gap: 7px}
+.primary-button, .secondary-button {
+  border: 1px solid #b2c8d3; border-radius: 7px; padding: 7px 11px;
+  min-height: 44px; background: #fff; color: #243b45; font-weight: 700;
+}
+.secondary-button:hover {background: var(--control-bg)}
+.formula-board {
+  --diagram-number: #ffda7c;
+  --formula-grid: #c9ede41b;
+  --formula-ink: #f4f1e6;
+  overflow: auto hidden;
+  background-image: radial-gradient(var(--formula-grid) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+[data-board-theme=light] .formula-board {
+  --diagram-number: #724610;
+  --formula-grid: #5a798128;
+  --formula-ink: #26464a;
+}
+.formula-board svg {display: block; width: 100%; height: 100%}
+.formula-board .aromatic-circle {stroke: var(--formula-ink)}
+.formula-board .atom-number {fill: var(--diagram-number); font: 700 18px "PT Root UI", "Segoe UI", Arial, sans-serif}
+.naming-panel .palette-title {margin-bottom: 12px}
+.naming-panel .palette-title h2, #naming .editor-toolbar h2 {font-size: 1rem}
+#name-form {grid-column: 1/-1}
+#entered-name {width: 100%; min-height: 45px; border-radius: 7px; padding: 8px 11px; border: 1px solid #9db8c6; font-weight: 400}
+.exercise-actions {margin-top: 16px}
+.primary-button {min-width: 114px; border-color: #165772; background: #165772; color: #fff}
+.primary-button:hover {background: #14465a}
+.secondary-button {color: var(--control)}
+.feedback-box, .solution {margin-top: 16px; padding: 14px; border-radius: 8px; border: 1px solid #d5e2e8; background: #f6f9fa}
+.feedback-box[data-result=correct] {border-color: #b2d8be; background: #f2faf4}
+.feedback-box h2, .solution h2 {font-size: 1.2rem; line-height: 1.3; overflow-wrap: anywhere}
+.feedback-box p, .solution p, .feedback-box ul, .feedback-box dl {margin: 7px 0 0}
+.feedback-box ul {padding-left: 1.3em}
+.feedback-box dl > div {display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: 4px 13px; padding: 5px 0; border-top: 1px solid #dde7eb}
+.feedback-box dt {font-weight: 700}
+.feedback-box dd {margin: 0; color: #764117}
+.feedback-box [data-matches=true] dd {color: #245c35}
+.solution-board {margin-top: 11px; height: clamp(165px, 35vw, 265px)}
+@media (max-width: 1000px) {
+  .nomenclature .practice-workspace {grid-template: "canvas" auto "palette" auto / minmax(0, 1fr)}
+}
+@media (max-width: 600px) {
+  .nomenclature {padding-top: 28px}
+  .nomenclature-heading {align-items: flex-start; margin-bottom: 15px}
+  .exercise {padding: 12px}
+  .mode-switch span {padding: 8px 5px; font-size: .91rem}
+  .solution-board {height: 190px}
+  .feedback-box dl > div {grid-template-columns: 1fr; gap: 0}
+}

@@ -12,10 +12,10 @@ export const PRESETS={
  HSO4:{label:'HSO₄⁻',atoms:[['S',0,0],['O',0,0],['O',0,0],['O',1,0],['O',0,-1]],bonds:[[0,1,2],[0,2,2],[0,3,1],[0,4,1]],root:0,collapsed:true,charge:-1}
 };
 export const clone=x=>JSON.parse(JSON.stringify(x));
-export function blank(ratio){return {nodes:[],bonds:[],groups:[],budget:{...ratio},factor:1,nextId:1};}
+export function blank(ratio){return {nodes:[],bonds:[],groups:[],budget:ratio===null?null:{...ratio},factor:1,nextId:1};}
 export function composition(s){const c={};for(const a of s.nodes){c[a.e]=(c[a.e]||0)+1;if(a.h)c.H=(c.H||0)+a.h;}return c;}
-export function remaining(s,e){return (s.budget[e]||0)-(composition(s)[e]||0);}
-export function assertBudget(s){for(const [e,n] of Object.entries(composition(s)))if(n>(s.budget[e]||0))throw Error(e==='H'?'Не хватает водородов':`Не хватает атомов ${e}`);}
+export function remaining(s,e){return s.budget===null?Infinity:(s.budget[e]||0)-(composition(s)[e]||0);}
+export function assertBudget(s){if(s.budget===null)return;for(const [e,n] of Object.entries(composition(s)))if(n>(s.budget[e]||0))throw Error(e==='H'?'Не хватает водородов':`Не хватает атомов ${e}`);}
 export function resetMultiplier(s,ratio){s.factor=1;s.budget={...ratio};}
 export function atom(s,id){return s.nodes.find(a=>a.id===id);}
 export function edges(s,id,ionic=false){return s.bonds.filter(b=>(ionic||!b.ionic)&&(b.a===id||b.b===id));}
@@ -68,7 +68,7 @@ export function removeAtom(s,id){const g=s.groups.find(g=>g.atomIds.includes(id)
 export function removeBond(s,a,b){for(const ring of cycles(s)){const bs=ring.map((id,i)=>s.bonds.find(e=>!e.ionic&&samePair(e,id,ring[(i+1)%ring.length])));if(bs.some(e=>samePair(e,a,b))&&bs.every(e=>e.order===1.5))bs.forEach((e,i)=>e.order=i%2?1:2);}s.bonds=s.bonds.filter(e=>!samePair(e,a,b));aromatize(s);}
 export function cycles(s){const result=[],keys=new Set();const ids=s.nodes.map(a=>a.id);for(const root of ids){function walk(path){const last=path.at(-1);for(const b of edges(s,last)){const n=neighbor(b,last);if(n===root&&path.length>=3){const key=[...path].sort((a,b)=>a-b).join(',');if(!keys.has(key)){keys.add(key);result.push([...path]);}}else if(n>root&&!path.includes(n)&&path.length<8)walk([...path,n]);}}walk([root]);}return result;}
 export function aromatize(s){for(const a of s.nodes)a.aromatic=false;for(const ring of cycles(s)){if(ring.length!==6||!ring.every(id=>atom(s,id).e==='C'))continue;const bs=ring.map((id,i)=>s.bonds.find(b=>!b.ionic&&samePair(b,id,ring[(i+1)%6])));const aromatic=bs.every(b=>b.order===1.5)||bs.every((b,i)=>b.order===(i%2?1:2))||bs.every((b,i)=>b.order===(i%2?2:1));if(aromatic){for(const b of bs)b.order=1.5;for(const id of ring)atom(s,id).aromatic=true;}}}
-export function validate(s){assertBudget(s);if(!s.nodes.length)throw Error('Добавьте атомы на поле');for(const a of s.nodes){const v=valence(s,a.id),m=maxValence(a);if(Math.abs(v-m)>0.01)throw Error(v>m?`Превышена валентность ${a.e}`:`У ${a.e} остались свободные валентности. Добавьте связи или водороды`);}const charge=s.nodes.reduce((n,a)=>n+a.q,0);if(charge!==0)throw Error('Суммарный заряд формулы должен быть равен нулю');const used=composition(s);if(Object.entries(s.budget).some(([e,n])=>(used[e]||0)!==n))throw Error('Использованы не все атомы из счётчика');return true;}
+export function validate(s){assertBudget(s);if(!s.nodes.length)throw Error('Добавьте атомы на поле');for(const a of s.nodes){const v=valence(s,a.id),m=maxValence(a);if(Math.abs(v-m)>0.01)throw Error(v>m?`Превышена валентность ${a.e}`:`У ${a.e} остались свободные валентности. Добавьте связи или водороды`);}const charge=s.nodes.reduce((n,a)=>n+a.q,0);if(charge!==0)throw Error('Суммарный заряд формулы должен быть равен нулю');const used=composition(s);if(Object.entries(s.budget||{}).some(([e,n])=>(used[e]||0)!==n))throw Error('Использованы не все атомы из счётчика');return true;}
 export function fromExpected(m){return {nodes:m.atoms.map(a=>({id:a.id,e:a.element,h:a.hydrogens,q:a.formal_charge,x:450+a.x_2d*62,y:300-a.y_2d*62,aromatic:a.aromatic})),bonds:m.bonds.map(b=>({a:b.a,b:b.b,order:b.order})),groups:[],budget:{...m.composition},factor:m.minimal_to_final_multiplier,nextId:m.atoms.length+1};}
 function normalized(input){const s=clone(input);aromatize(s);s.bonds=s.bonds.filter(b=>!b.ionic);for(const a of s.nodes){
  const terminalO=edges(s,a.id).map(b=>({b,o:atom(s,neighbor(b,a.id))})).filter(x=>x.o.e==='O'&&edges(s,x.o.id).length===1&&x.o.h===0);

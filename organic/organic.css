@@ -1,0 +1,6 @@
+.organic-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px}
+.organic-home .home-intro{margin-bottom:28px}
+.home-nav [aria-current=page]{color:var(--accent);font-weight:700}
+.organic-formula{color:var(--preview-ink,#fff);font-size:clamp(20px,4vw,27px);font-weight:700;letter-spacing:.02em}
+.organic-formula sub{font-size:.68em}
+@media(max-width:750px){.organic-grid{grid-template-columns:1fr}}

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Школьный тренажёр номенклатуры алканов, алкенов, алкадиенов, алкинов и аренов. Собирай формулы и называй вещества.">
+  <link rel="canonical" href="https://chem.rost.love/organic/nomenclature/">
+  <title>Номенклатура углеводородов · chem.rost.love</title>
+  <link rel="icon" href="/logo/chem/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/home.css?v=20261025-art2">
+  <link rel="stylesheet" href="/organic/structures/styles.css?v=20261027-rotation">
+  <link rel="stylesheet" href="/header-layout.css?v=20261026-alignment">
+  <link rel="stylesheet" href="/contact-links.css?v=20261031">
+  <link rel="stylesheet" href="/chalk.css?v=20261107-layout2">
+  <link rel="stylesheet" href="/board-theme.css?v=20261107-homeboards2">
+  <link rel="stylesheet" href="/organic/nomenclature/styles.css?v=20261202-editor">
+  <script src="/chalk-ui.js?v=20261107-feedback"></script>
+  <script type="module" src="/organic/nomenclature/app.js?v=20261202-editor"></script>
+</head>
+<body class="structure-trainer" data-organic-editor="hydrocarbons">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-logo" href="/" aria-label="chem.rost.love — главная"><img src="/logo/chem/logo-horizontal.svg" width="585" height="168" alt="chem.rost.love"></a>
+      <nav class="home-nav" aria-label="Основная навигация">
+        <a href="/inorganic/">Неорганика</a><a href="/organic/">Органика</a><a href="/fordle/">Формула дня</a>
+      </nav>
+    </div>
+  </header>
+  <main class="home-main nomenclature" id="main" tabindex="-1">
+    <div class="nomenclature-heading">
+      <h1>Номенклатура углеводородов</h1>
+      <label class="topic-select">Тема<select id="topic"><option value="all">Все классы</option></select></label>
+    </div>
+
+    <fieldset class="mode-switch">
+      <legend class="visually-hidden">Тип упражнения</legend>
+      <label><input type="radio" name="mode" value="build" checked><span>Собери формулу по названию</span></label>
+      <label><input type="radio" name="mode" value="name"><span>Назови вещество по формуле</span></label>
+    </fieldset>
+
+    <section class="exercise" aria-label="Задание">
+      <div class="exercise-top" id="build-prompt">
+        <h2 id="prompt" aria-live="polite"></h2>
+      </div>
+      <div class="workspace practice-workspace" id="builder">
+        <section class="editor-card" aria-label="Редактор структурной формулы">
+          <div class="editor-toolbar">
+            <div class="toolbar-group">
+              <button data-tool="select" class="tool icon-tool" title="Выбрать и переместить (V)" aria-label="Выбрать и переместить">↖</button>
+              <button data-tool="rotate" class="tool icon-tool" title="Повернуть молекулу (R)" aria-label="Повернуть молекулу">⟳</button>
+              <span class="toolbar-divider"></span>
+              <button data-order="1" class="tool bond-tool" title="Одинарная связь (1)" aria-label="Одинарная связь">—</button>
+              <button data-order="2" class="tool bond-tool" title="Двойная связь (2)" aria-label="Двойная связь">═</button>
+              <button data-order="3" class="tool bond-tool" title="Тройная связь (3)" aria-label="Тройная связь">≡</button>
+              <button data-tool="erase" class="tool icon-tool" title="Удалить атом или связь (E)" aria-label="Ластик">⌫</button>
+            </div>
+            <div class="toolbar-group">
+              <button id="undo" class="tool" aria-label="Отменить" title="Отменить (Ctrl Z)">↶</button>
+              <button id="redo" class="tool" aria-label="Повторить" title="Повторить (Ctrl Shift Z)">↷</button>
+              <button id="clear" class="tool" aria-label="Очистить поле" title="Очистить поле">⨯</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <div class="canvas-label"><span id="tool-description"></span></div>
+            <div id="molecule-rotation" class="molecule-rotation" role="group" aria-label="Поворот всей молекулы" hidden>
+              <span>Вся молекула</span><button data-rotate-molecule="-15" aria-label="Повернуть молекулу на 15 градусов против часовой стрелки">↶ 15°</button><button data-rotate-molecule="15" aria-label="Повернуть молекулу на 15 градусов по часовой стрелке">↷ 15°</button>
+            </div>
+            <div id="placement-cue" class="placement-cue" role="status" aria-live="polite" hidden></div>
+            <div id="bond-menu" class="bond-menu" role="group" aria-label="Изменить связь" hidden>
+              <span>Кратность связи</span>
+              <div class="bond-menu-orders"><button data-bond-order="1" aria-label="Одинарная связь">—</button><button data-bond-order="2" aria-label="Двойная связь">═</button><button data-bond-order="3" aria-label="Тройная связь">≡</button></div>
+              <div class="rotation-controls"><span id="rotation-caption">Направление фрагмента</span><div><button data-turn="-1" aria-label="Повернуть фрагмент против часовой стрелки">↶</button><button data-turn="1" aria-label="Повернуть фрагмент по часовой стрелке">↷</button></div><button data-mirror>Отразить фрагмент</button></div>
+              <button data-align-molecule class="align-molecule">По горизонтали <span>вся молекула</span></button><button data-delete-bond class="delete-bond">Удалить связь</button>
+            </div>
+            <svg id="canvas" viewBox="0 0 900 660" tabindex="0" role="application" aria-label="Поле для сборки молекулы. Выбери атом, затем нажми на поле.">
+              <defs><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#cddcdf"/></pattern></defs>
+              <rect x="-10000" y="-10000" width="20000" height="20000" fill="url(#dots)"/><g id="drawing"></g>
+            </svg>
+            <div id="empty-state" class="empty-state"><h3>Собери углеродный скелет</h3><p>Выбери C или бензольное кольцо и нажми на поле.</p></div>
+            <div class="zoom-controls"><button id="zoom-out" aria-label="Уменьшить масштаб">−</button><span id="zoom-label">100%</span><button id="zoom-in" aria-label="Увеличить масштаб">+</button><button id="fit" aria-label="Показать всю формулу">⌖ <span>Вся формула</span></button></div>
+            <div id="selection-info" class="selection-info"></div>
+          </div>
+        </section>
+        <aside class="palette-panel" aria-label="Конструктор">
+          <div class="palette-title"><h2>Конструктор</h2></div>
+          <section class="atom-builder">
+            <p class="eyebrow palette-caption">АТОМЫ</p><div id="atom-palette" class="atom-palette"></div>
+            <div class="hydrogen-tools"><button id="fill-hydrogens" class="button hydrogen-button">Дополнить формулу водородами</button><p class="small muted palette-tip">Выбери H и нажми на углерод или перетащи к нему свободный H.</p></div>
+          </section>
+          <section class="fragment-builder">
+            <p class="eyebrow palette-caption">ГОТОВЫЕ ФРАГМЕНТЫ</p><div id="group-palette" class="group-palette"></div>
+            <div class="selected-block"><div class="selected-controls"><div class="control-row"><span>Водороды</span><div><button id="remove-h" class="mini-button" aria-label="Убрать водород">−H</button><button id="add-h" class="mini-button" aria-label="Добавить водород">+H</button></div></div></div></div>
+          </section>
+        </aside>
+      </div>
+      <div id="naming" class="workspace practice-workspace" hidden>
+        <section class="editor-card" aria-label="Структурная формула задания">
+          <div class="editor-toolbar"><h2>Структурная формула</h2></div>
+          <div class="canvas-wrap formula-board"><svg id="name-svg" role="img" aria-label="Структурная формула задания" viewBox="0 0 580 220"></svg></div>
+        </section>
+        <aside class="palette-panel naming-panel" aria-labelledby="name-label">
+          <div class="palette-title"><h2 id="name-label"><label for="entered-name">Название вещества</label></h2></div>
+          <form id="name-form">
+            <input id="entered-name" name="answer" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="160" placeholder="Введи название по-русски">
+          </form>
+        </aside>
+      </div>
+      <div class="exercise-actions">
+        <button type="submit" form="name-form" id="check-name" class="primary-button" hidden>Проверить</button>
+        <button type="button" id="check-structure" class="primary-button">Проверить</button>
+        <button type="button" id="show-answer" class="secondary-button" aria-expanded="false" aria-controls="solution">Показать разбор</button>
+        <button type="button" id="next" class="secondary-button">Следующее задание</button>
+      </div>
+      <section id="feedback" class="feedback-box" aria-live="polite" hidden></section>
+      <section id="solution" class="solution" hidden>
+        <h2 id="solution-name"></h2>
+        <p id="solution-note"></p>
+        <div class="canvas-wrap formula-board solution-board"><svg id="solution-svg" role="img" aria-label="Эталонная формула с нумерацией" viewBox="0 0 580 220"></svg></div>
+      </section>
+    </section>
+  </main>
+  <footer class="home-footer"><span>chem.rost.love</span><nav class="footer-contacts" aria-label="Контакты"><a href="mailto:mail@rost.love">Написать на почту</a><a href="mailto:feedback@rost.love">Обратная связь по сайту</a></nav></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

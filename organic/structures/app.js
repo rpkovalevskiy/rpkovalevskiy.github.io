@@ -1,35 +1,38 @@
-import * as Chem from './chemistry.js?v=20261114-organic1';
+import * as Chem from './chemistry.js?v=20261202-editor';
 import {loadProgress,saveProgress,completedTasks,chooseTaskIndex,pinchViewport} from './session.js';
 const db=window.ORGANIC_DATA,$=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
-const molecules=Object.fromEntries(db.molecules.map(m=>[m.id,m]));
-let saved=loadProgress(),solved=new Set(saved.solved||[]),completed=completedTasks(saved);
-const requested=new URLSearchParams(location.search).get('task'),requestedIndex=db.tasks.findIndex(t=>t.id===requested);
-let taskIndex=requestedIndex>=0?requestedIndex:chooseTaskIndex(db.tasks,completed),task=db.tasks[taskIndex];
-let state=Chem.blank(task.ratio),selected=null,tool='select',element='C',group='OH',order=1,history=[],future=[],assisted=false,feedback=null,locked=completed.has(task.id),placementUsed=false;
+const school=document.body.dataset.organicEditor==='hydrocarbons';
+const molecules=school?{}:Object.fromEntries(db.molecules.map(m=>[m.id,m]));
+let saved=school?{}:loadProgress(),solved=new Set(saved.solved||[]),completed=completedTasks(saved);
+const requested=new URLSearchParams(location.search).get('task'),requestedIndex=school?-1:db.tasks.findIndex(t=>t.id===requested);
+let taskIndex=school?-1:requestedIndex>=0?requestedIndex:chooseTaskIndex(db.tasks,completed),task=db?.tasks[taskIndex];
+let state=Chem.blank(school?null:task.ratio),selected=null,tool='select',element='C',group=school?'benzene':'OH',order=1,history=[],future=[],assisted=false,feedback=null,locked=!school&&completed.has(task.id),placementUsed=false;
 let viewport={x:0,y:0,w:900,h:660},toastTimer,gesture=null,placementArmed=false,dropTarget=null,pinch=null,suppressTap=false;
 const pointers=new Map();
 const ctx=document.createElement('canvas').getContext('2d');ctx.font='23px Arial';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const formula=s=>esc(s).replace(/(\d+)/g,'<sub>$1</sub>');
-function persist(){saved.current=task.id;saved.solved=[...solved];saved.completed=[...completed];saved.drafts||={};if(locked)delete saved.drafts[task.id];else saved.drafts[task.id]={state,assisted};saveProgress(saved);}
+function persist(){if(school){$('canvas').dispatchEvent(new Event('organic-editor-change'));return;}saved.current=task.id;saved.solved=[...solved];saved.completed=[...completed];saved.drafts||={};if(locked)delete saved.drafts[task.id];else saved.drafts[task.id]={state,assisted};saveProgress(saved);}
 function taskUrl(){window.history.replaceState(null,'',`?task=${encodeURIComponent(task.id)}`);}
 
 function toast(text){clearTimeout(toastTimer);$('toast').textContent=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,3500);}
 function snapshot(){return {state:Chem.clone(state),selected,assisted};}
 function restore(s){closeBondMenu();placementArmed=false;state=Chem.clone(s.state);selected=s.selected;assisted=s.assisted;feedback=null;render();persist();}
-function act(fn,{resetAssisted=false,relayout=true,associate=true,allowOverBudget=false}={}){if(locked)return false;closeBondMenu();const before=snapshot();try{fn();if(selected!==null&&!Chem.atom(state,selected))selected=null;const usedBefore=Chem.composition(before.state);if(!allowOverBudget&&Object.entries(Chem.composition(state)).some(([e,n])=>n>(state.budget[e]||0)&&n>(usedBefore[e]||0)))Chem.assertBudget(state);if(relayout)Chem.layout(state,!associate);history.push(before);if(history.length>70)history.shift();future=[];if(resetAssisted)assisted=false;feedback=null;render();persist();return true;}catch(e){state=before.state;selected=before.selected;assisted=before.assisted;render();toast(e.message);return false;}}
+function act(fn,{resetAssisted=false,relayout=true,associate=true,allowOverBudget=false}={}){if(locked)return false;closeBondMenu();const before=snapshot();try{fn();if(selected!==null&&!Chem.atom(state,selected))selected=null;if(!school&&!allowOverBudget){const usedBefore=Chem.composition(before.state);if(Object.entries(Chem.composition(state)).some(([e,n])=>n>(state.budget[e]||0)&&n>(usedBefore[e]||0)))Chem.assertBudget(state);}if(relayout)Chem.layout(state,!associate);history.push(before);if(history.length>70)history.shift();future=[];if(resetAssisted)assisted=false;feedback=null;render();persist();return true;}catch(e){state=before.state;selected=before.selected;assisted=before.assisted;render();toast(e.message);return false;}}
 function undo(){if(locked||!history.length)return;future.push(snapshot());restore(history.pop());}
 function redo(){if(locked||!future.length)return;history.push(snapshot());restore(future.pop());}
 function showTask(index){closeBondMenu();placementArmed=false;placementUsed=false;persist();taskIndex=(index+db.tasks.length)%db.tasks.length;task=db.tasks[taskIndex];locked=completed.has(task.id);const draft=!locked&&saved.drafts?.[task.id];state=draft?Chem.clone(draft.state):Chem.blank(task.ratio);assisted=draft?.assisted||false;if(draft)Chem.layout(state,true);selected=null;tool='select';history=[];future=[];feedback=null;resetView();if(state.nodes.length)fit();taskUrl();render();persist();document.querySelector('.page-heading').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
 function nextUnsolved(){showTask(chooseTaskIndex(db.tasks,completed,task.id));}
-function retryTask(){locked=false;state=Chem.blank(task.ratio);assisted=false;selected=null;tool='select';history=[];future=[];feedback=null;placementUsed=false;placementArmed=false;closeBondMenu();resetView();render();persist();}
+function retryTask(){locked=false;state=Chem.blank(school?null:task.ratio);assisted=false;selected=null;tool='select';history=[];future=[];feedback=null;placementUsed=false;placementArmed=false;closeBondMenu();resetView();render();persist();}
 
 function selectTool(next,value){if(locked)return;placementUsed=false;closeBondMenu();const same=tool===next&&(next==='atom'?element===value:next==='group'?group===value:next==='bond'?order===value:true);if(same)next='select';tool=next;if(next==='atom')element=value;if(next==='group')group=value;if(next==='bond')order=value;selected=null;placementArmed=['atom','group'].includes(next);feedback=null;render();if(placementArmed&&innerWidth<1000)$('canvas').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
 function inventoryForPreset(key){const c={};for(const [e,h] of Chem.PRESETS[key].atoms){c[e]=(c[e]||0)+1;if(h)c.H=(c.H||0)+h;}return c;}
 function availableGroup(key){return Object.entries(inventoryForPreset(key)).every(([e,n])=>Chem.remaining(state,e)>=n);}
 function renderPalette(){
- $('atom-palette').innerHTML=Chem.ELEMENTS.map(e=>`<button class="atom-button ${tool==='atom'&&element===e?'active':''} ${Chem.remaining(state,e)<1?'unavailable':''}" data-element="${e}" title="${e==='H'?'Добавить свободный H на поле или H к атому':`Выбрать ${e}, затем нажать на поле или атом`}" aria-pressed="${tool==='atom'&&element===e}" ${Chem.remaining(state,e)<1&&!(tool==='atom'&&element===e)?'disabled':''}>${e}${Chem.METALS[e]?`<small>${Chem.METALS[e]===1?'+':`${Chem.METALS[e]}+`}</small>`:''}</button>`).join('');
- $('group-palette').innerHTML=Object.entries(Chem.PRESETS).map(([key,p])=>`<button class="group-button ${tool==='group'&&group===key?'active':''}" data-group="${key}" ${!availableGroup(key)&&!(tool==='group'&&group===key)?'disabled':''} aria-pressed="${tool==='group'&&group===key}" title="${key==='benzene'?'6 углеродов, без водородов':`Добавить ${p.label}`}">${key==='benzene'?'<span style="font-size:20px">⌬</span> ':''}${p.label}</button>`).join('');
+ const elements=school?['C','H']:Chem.ELEMENTS;
+ const groups=school?[['benzene',Chem.PRESETS.benzene]]:Object.entries(Chem.PRESETS);
+ $('atom-palette').innerHTML=elements.map(e=>`<button class="atom-button ${tool==='atom'&&element===e?'active':''} ${Chem.remaining(state,e)<1?'unavailable':''}" data-element="${e}" title="${e==='H'?'Добавить свободный H на поле или H к атому':`Выбрать ${e}, затем нажать на поле или атом`}" aria-pressed="${tool==='atom'&&element===e}" ${Chem.remaining(state,e)<1&&!(tool==='atom'&&element===e)?'disabled':''}>${e}${Chem.METALS[e]?`<small>${Chem.METALS[e]===1?'+':`${Chem.METALS[e]}+`}</small>`:''}</button>`).join('');
+ $('group-palette').innerHTML=groups.map(([key,p])=>`<button class="group-button ${tool==='group'&&group===key?'active':''}" data-group="${key}" ${!availableGroup(key)&&!(tool==='group'&&group===key)?'disabled':''} aria-pressed="${tool==='group'&&group===key}" title="${key==='benzene'?'6 углеродов, без водородов':`Добавить ${p.label}`}">${key==='benzene'?'<span style="font-size:20px">⌬</span> ':''}${p.label}</button>`).join('');
  document.querySelectorAll('[data-tool]').forEach(b=>{const active=tool===b.dataset.tool;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);});
  document.querySelectorAll('[data-order]').forEach(b=>{const active=tool==='bond'&&Number(b.dataset.order)===order;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);});
  const names={atom:`${element} · на поле — атом, на атоме — связь`,group:Chem.PRESETS[group].label,bond:`${order===1?'Одинарная':order===2?'Двойная':'Тройная'} связь`,ionic:'Ионное соседство · без черты',erase:'Удаление атомов и связей',select:'Выбор и перемещение',rotate:'Поворот всей молекулы'};
@@ -76,7 +79,7 @@ function renderCompletion(){
  if(locked)document.querySelectorAll('.editor-toolbar button,.selected-controls button,#atom-palette button,#group-palette button').forEach(b=>b.disabled=true);
  document.querySelectorAll('.editor-toolbar [data-tool],.editor-toolbar [data-order]').forEach(b=>b.disabled=locked);$('reset-multiplier').disabled=locked||state.factor===1;$('answer-open').disabled=false;
 }
-function render(){renderLesson();renderBudget();renderPalette();renderCanvas();renderFeedback();renderCompletion();}
+function render(){if(!school){renderLesson();renderBudget();}renderPalette();renderCanvas();if(!school){renderFeedback();renderCompletion();}}
 function point(event){const p=$('canvas').createSVGPoint();p.x=event.clientX;p.y=event.clientY;return p.matrixTransform($('canvas').getScreenCTM().inverse());}
 function nodeClick(id){if(locked)return;
  if(tool==='erase'){act(()=>{Chem.removeAtom(state,id);selected=null;});return;}
@@ -126,7 +129,7 @@ $('canvas').addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);if
 $('canvas').addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.12:.89,point(e));},{passive:false});
 $('atom-palette').addEventListener('click',e=>{const el=e.target.closest('[data-element]');if(el)selectTool('atom',el.dataset.element);});
 $('group-palette').addEventListener('click',e=>{const el=e.target.closest('[data-group]');if(el)selectTool('group',el.dataset.group);});
-$('add-all-heavy').onclick=()=>addAll(false);$('add-all-atoms').onclick=()=>addAll(true);
+if(!school){$('add-all-heavy').onclick=()=>addAll(false);$('add-all-atoms').onclick=()=>addAll(true);}
 $('bond-menu').addEventListener('click',e=>{const button=e.target.closest('button');if(!button||!activeBond)return;const {a,b}=activeBond;if(button.hasAttribute('data-delete-bond'))act(()=>Chem.removeBond(state,a,b));else if(button.hasAttribute('data-align-molecule')){if(act(()=>Chem.alignMolecule(state,a,b),{relayout:false}))toast('Молекула повёрнута: выбранная связь горизонтальна');}else if(button.dataset.bondOrder)act(()=>Chem.addBond(state,a,b,Number(button.dataset.bondOrder)));else if(button.dataset.turn||button.hasAttribute('data-mirror')){const position=$('bond-menu').getBoundingClientRect();if(act(()=>Chem.turnFragment(state,a,b,Number(button.dataset.turn)||1,button.hasAttribute('data-mirror')))){bondClick(a,b,{clientX:position.left,clientY:position.top-12});toast('Направление фрагмента изменено');}}});
 document.querySelectorAll('[data-rotate-molecule]').forEach(b=>b.onclick=()=>{const id=rotationTarget();if(id!==undefined)act(()=>Chem.rotateMolecule(state,id,Number(b.dataset.rotateMolecule)*Math.PI/180),{relayout:false});});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#bond-menu')&&!e.target.closest('[data-bond]'))closeBondMenu();});
@@ -134,11 +137,14 @@ document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>selectTool(b.d
 document.querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>selectTool('bond',Number(b.dataset.order)));
 document.querySelectorAll('[data-charge]').forEach(b=>b.onclick=()=>act(()=>Chem.setCharge(state,selected,Number(b.dataset.charge))));
 $('add-h').onclick=()=>act(()=>Chem.addHydrogen(state,selected));$('remove-h').onclick=()=>act(()=>Chem.addHydrogen(state,selected,-1));
-for(const n of [2,3])$(`multiply-${n}`).onclick=()=>act(()=>{if(!Object.values(state.budget).every(v=>Number.isSafeInteger(v*n)))throw Error('Слишком большой запас атомов. Вернись на шаг назад или очисти поле');state.factor*=n;for(const e of Object.keys(state.budget))state.budget[e]*=n;});
-$('reset-multiplier').onclick=()=>{if(act(()=>Chem.resetMultiplier(state,task.ratio),{relayout:false,allowOverBudget:true}))toast('Запас атомов возвращён к исходному соотношению');};
+if(!school){
+ for(const n of [2,3])$(`multiply-${n}`).onclick=()=>act(()=>{if(!Object.values(state.budget).every(v=>Number.isSafeInteger(v*n)))throw Error('Слишком большой запас атомов. Вернись на шаг назад или очисти поле');state.factor*=n;for(const e of Object.keys(state.budget))state.budget[e]*=n;});
+ $('reset-multiplier').onclick=()=>{if(act(()=>Chem.resetMultiplier(state,task.ratio),{relayout:false,allowOverBudget:true}))toast('Запас атомов возвращён к исходному соотношению');};
+}
 $('fill-hydrogens').onclick=()=>{let n=0;if(act(()=>{n=Chem.fillHydrogens(state);})){toast(n?`Добавлено водородов: ${n}`:'Все свободные валентности уже заполнены');}};
-$('clear').onclick=()=>act(()=>{const budget={...state.budget},factor=state.factor;state=Chem.blank(budget);state.factor=factor;selected=null;},{relayout:false});$('undo').onclick=undo;$('redo').onclick=redo;
+$('clear').onclick=()=>act(()=>{const budget=school?null:{...state.budget},factor=state.factor;state=Chem.blank(budget);state.factor=factor;selected=null;},{relayout:false});$('undo').onclick=undo;$('redo').onclick=redo;
 $('zoom-in').onclick=()=>zoom(.8);$('zoom-out').onclick=()=>zoom(1.25);$('fit').onclick=fit;
+if(!school){
 $('previous').onclick=()=>showTask(taskIndex-1);$('next').onclick=()=>showTask(taskIndex+1);$('random').onclick=nextUnsolved;
 $('check').onclick=()=>{if(locked)return;try{Chem.validate(state);const ok=task.answerIds.some(id=>Chem.isomorphic(state,Chem.fromExpected(molecules[id])));if(!ok)throw Error('Состав и валентности заполнены, но строение не соответствует условию. Проверь положение групп и типы связей.');if(!assisted)solved.add(task.id);completed.add(task.id);locked=true;tool='select';selected=null;feedback=null;clearTimeout(toastTimer);$('toast').hidden=true;closeBondMenu();history=[];future=[];persist();}catch(e){feedback={ok:false,text:e.message};}render();if(locked)$('completed-banner').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};
 $('catalog-open').onclick=()=>persist();$('retry-task').onclick=retryTask;$('next-unsolved').onclick=nextUnsolved;
@@ -147,13 +153,20 @@ function showAnswer(){assisted=true;persist();$('answer-content').innerHTML=task
 $('answer-open').onclick=showAnswer;
 function expectedState(m){const s=Chem.fromExpected(m);for(const g of m.collapsed_groups||[]){const ids=g.atom_ids;const root=s.nodes.find(a=>ids.includes(a.id)&&['N','S'].includes(a.e));if(root)s.groups.push({id:`g${root.id}`,key:g.label,root:root.id,atomIds:ids,charge:ids.reduce((n,id)=>n+Chem.atom(s,id).q,0)});}for(const l of m.ionic_layout_links||[])s.bonds.push({a:l.negative_atom,b:l.positive_atom,order:0,ionic:true});return s;}
 $('answer-content').onclick=e=>{const b=e.target.closest('[data-load-answer]');if(!b)return;if(!act(()=>{state=expectedState(molecules[b.dataset.loadAnswer]);selected=null;assisted=true;}))return;fit();$('answer-dialog').close();toast('Открыт образец: можно изучать связи и менять структуру');};
+}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}}));
-document.addEventListener('keydown',e=>{if(locked||['INPUT','TEXTAREA'].includes(e.target.tagName)||document.querySelector('dialog[open]'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return;}if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='Escape'){if(activeBond){closeBondMenu();$('canvas').focus({preventScroll:true});return;}placementArmed=false;selected=null;tool='select';render();return;}if(tool==='rotate'&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const id=rotationTarget();if(id!==undefined)act(()=>Chem.rotateMolecule(state,id,(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:15)*Math.PI/180),{relayout:false});return;}if(['1','2','3'].includes(e.key)){selectTool('bond',Number(e.key));}if(e.key.toLowerCase()==='r')selectTool('rotate');if(e.key.toLowerCase()==='h')selectTool('atom','H');if(e.key.toLowerCase()==='c')selectTool('atom','C');if(e.key.toLowerCase()==='v')selectTool('select');if(e.key.toLowerCase()==='e')selectTool('erase');if(e.key==='Delete'&&selected!==null)act(()=>{Chem.removeAtom(state,selected);selected=null;});});
+document.addEventListener('keydown',e=>{if(locked||(school&&$('builder').hidden)||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||document.querySelector('dialog[open]'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return;}if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='Escape'){if(activeBond){closeBondMenu();$('canvas').focus({preventScroll:true});return;}placementArmed=false;selected=null;tool='select';render();return;}if(tool==='rotate'&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const id=rotationTarget();if(id!==undefined)act(()=>Chem.rotateMolecule(state,id,(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:15)*Math.PI/180),{relayout:false});return;}if(['1','2','3'].includes(e.key)){selectTool('bond',Number(e.key));}if(e.key.toLowerCase()==='r')selectTool('rotate');if(e.key.toLowerCase()==='h')selectTool('atom','H');if(e.key.toLowerCase()==='c')selectTool('atom','C');if(e.key.toLowerCase()==='v')selectTool('select');if(e.key.toLowerCase()==='e')selectTool('erase');if(e.key==='Delete'&&selected!==null)act(()=>{Chem.removeAtom(state,selected);selected=null;});});
+function refreshView(){if(school&&$('builder').hidden)return;if(state.nodes.length)fit();else{resetView();view();}}
+window.addEventListener('resize',refreshView);
+export const hydrocarbonEditor=school?{getState:()=>Chem.clone(state),reset:retryTask,refreshView}:null;
+
+if(school){resetView();render();}
+else{
 if(!locked&&saved.drafts?.[task.id]){state=Chem.clone(saved.drafts[task.id].state);assisted=saved.drafts[task.id].assisted||false;}
 taskUrl();resetView();if(state.nodes.length){Chem.layout(state,true);fit();}render();persist();
-window.addEventListener('resize',()=>{if(state.nodes.length)fit();else{resetView();view();}});
 // Public read-only adapter for accessibility/debugging; no answer is placed automatically.
 window.organicLab={getState:()=>Chem.clone(state),getTask:()=>task.id,getTaskCount:()=>db.tasks.length};
 
 window.addEventListener('pageshow',e=>{if(!e.persisted)return;saved=loadProgress();solved=new Set(saved.solved||[]);completed=completedTasks(saved);if(completed.has(task.id)){locked=true;state=Chem.blank(task.ratio);assisted=false;selected=null;tool='select';history=[];future=[];feedback=null;resetView();}render();persist();});
+}
