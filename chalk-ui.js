@@ -3,7 +3,7 @@
 const themeKey='chem-board-theme';
 const root=document.documentElement;
 function applyTheme(value){
- const light=value==='light';
+ const light=value!=='dark';
  root.dataset.boardTheme=light?'light':'dark';
  const toggle=document.getElementById('board-theme-toggle');
  if(toggle){
@@ -11,7 +11,7 @@ function applyTheme(value){
   toggle.setAttribute('aria-pressed',String(light));
  }
 }
-try{applyTheme(localStorage.getItem(themeKey));}catch{applyTheme('dark');}
+try{applyTheme(localStorage.getItem(themeKey));}catch{applyTheme('light');}
 document.addEventListener('DOMContentLoaded',()=>{
  const header=document.querySelector('.site-header .header-inner,.topbar');
  if(!header)return;
